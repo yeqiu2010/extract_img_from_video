@@ -1,6 +1,6 @@
 {
   "name": "frameflow",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "Windows 视频批量抽帧工具",
   "main": "electron/main.cjs",
   "author": "FrameFlow",

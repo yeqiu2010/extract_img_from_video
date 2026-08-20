@@ -16,7 +16,7 @@ let toastTimer
 let unsubscribe
 
 const options = reactive({
-  strategy: 'interval', interval: 1, frameStep: 30,
+  strategy: 'interval', interval: 1, frameStep: 30, speed: 60,
   start: 0, end: '', format: 'jpg', quality: 92,
   width: '', height: ''
 })
@@ -28,10 +28,13 @@ const estimatedCount = computed(() => files.value.reduce((sum, file) => {
   const start = Number(options.start) || 0
   const end = Number(options.end) > 0 ? Math.min(Number(options.end), file.meta.duration) : file.meta.duration
   const span = Math.max(0, end - start)
-  return sum + (options.strategy === 'interval'
-    ? Math.ceil(span / Math.max(0.01, Number(options.interval) || 1))
-    : Math.ceil(span * file.meta.fps / Math.max(1, Number(options.frameStep) || 1)))
+  if (options.strategy === 'frames') return sum + Math.ceil(span * file.meta.fps / Math.max(1, Number(options.frameStep) || 1))
+  const interval = options.strategy === 'speed'
+    ? 18 / Math.max(0.01, Number(options.speed) || 60)
+    : Math.max(0.01, Number(options.interval) || 1)
+  return sum + Math.ceil(span / interval)
 }, 0))
+const speedInterval = computed(() => 18 / Math.max(0.01, Number(options.speed) || 60))
 const overallPercent = computed(() => {
   if (!files.value.length || currentIndex.value < 0) return 0
   return Math.min(100, ((currentIndex.value + currentPercent.value / 100) / files.value.length) * 100)
@@ -93,6 +96,7 @@ async function startExtraction() {
   if (end !== '' && end > 0 && end <= start) return notify('结束时间必须晚于开始时间')
   if (options.strategy === 'interval' && Number(options.interval) <= 0) return notify('时间间隔必须大于 0')
   if (options.strategy === 'frames' && Number(options.frameStep) < 1) return notify('帧步长至少为 1')
+  if (options.strategy === 'speed' && Number(options.speed) <= 0) return notify('行驶速度必须大于 0')
   running.value = true
   currentIndex.value = 0
   currentPercent.value = 0
@@ -152,7 +156,7 @@ onBeforeUnmount(() => { unsubscribe?.(); clearTimeout(toastTimer) })
       <section class="hero">
         <div>
           <p class="eyebrow">VIDEO TO FRAME · WINDOWS</p>
-          <h1>把每一个瞬间，<br><span>变成清晰画面。</span></h1>
+          <h1>巡检视频抽帧</h1>
           <p class="subtitle">批量提取视频帧，精确控制时间与质量。所有处理均在本机完成。</p>
         </div>
         <div class="hero-stats">
@@ -219,11 +223,20 @@ onBeforeUnmount(() => { unsubscribe?.(); clearTimeout(toastTimer) })
           <div class="segmented">
             <button :class="{ selected: options.strategy === 'interval' }" :disabled="running" @click="options.strategy = 'interval'">按时间间隔</button>
             <button :class="{ selected: options.strategy === 'frames' }" :disabled="running" @click="options.strategy = 'frames'">按帧步长</button>
+            <button :class="{ selected: options.strategy === 'speed' }" :disabled="running" @click="options.strategy = 'speed'">按行驶速度</button>
           </div>
           <label class="input-label">
-            <span>{{ options.strategy === 'interval' ? '每隔多少秒' : '每隔多少帧' }}</span>
-            <div><input v-if="options.strategy === 'interval'" v-model.number="options.interval" type="number" min="0.01" step="0.1" :disabled="running"><input v-else v-model.number="options.frameStep" type="number" min="1" step="1" :disabled="running"><em>{{ options.strategy === 'interval' ? '秒' : '帧' }}</em></div>
+            <span>{{ options.strategy === 'interval' ? '每隔多少秒' : options.strategy === 'frames' ? '每隔多少帧' : '车辆行驶速度' }}</span>
+            <div>
+              <input v-if="options.strategy === 'interval'" v-model.number="options.interval" type="number" min="0.01" step="0.1" :disabled="running">
+              <input v-else-if="options.strategy === 'frames'" v-model.number="options.frameStep" type="number" min="1" step="1" :disabled="running">
+              <input v-else v-model.number="options.speed" type="number" min="0.1" step="1" :disabled="running">
+              <em>{{ options.strategy === 'interval' ? '秒' : options.strategy === 'frames' ? '帧' : 'km/h' }}</em>
+            </div>
           </label>
+          <div v-if="options.strategy === 'speed'" class="speed-calculation">
+            <span>每 5 米提取 1 张</span><b>间隔 {{ speedInterval.toFixed(3) }} 秒</b>
+          </div>
 
           <div class="divider"></div>
           <label class="field-title">时间范围 <small>留空结束时间表示视频末尾</small></label>
@@ -260,6 +273,7 @@ onBeforeUnmount(() => { unsubscribe?.(); clearTimeout(toastTimer) })
           </div>
         </aside>
       </div>
+      <footer class="copyright">软件版权归属：天津华北地质勘查局核工业二四七大队 &amp; 武汉市测绘研究院</footer>
     </main>
 
     <div v-if="errorDialog" class="modal-backdrop" @click.self="errorDialog = null">

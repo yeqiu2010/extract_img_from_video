@@ -164,7 +164,11 @@ async function renameFrames(outputDir, options, fps) {
   const ext = options.format === 'png' ? 'png' : 'jpg'
   const files = (await fsp.readdir(outputDir)).filter((name) => new RegExp(`^frame_\\d+\\.${ext}$`, 'i').test(name)).sort()
   const start = parseClock(options.start) || 0
-  const step = options.strategy === 'frames' ? Number(options.frameStep) / Math.max(fps, 0.001) : Number(options.interval)
+  const step = options.strategy === 'frames'
+    ? Number(options.frameStep) / Math.max(fps, 0.001)
+    : options.strategy === 'speed'
+      ? 18 / Math.max(0.01, Number(options.speed) || 60)
+      : Number(options.interval)
   for (let index = 0; index < files.length; index++) {
     const timestamp = (start + index * step).toFixed(2).padStart(9, '0')
     const next = `frame_${timestamp}_${String(index + 1).padStart(6, '0')}.${ext}`
@@ -183,7 +187,12 @@ async function extractOne(inputPath, outputRoot, options, index, total) {
   const ext = options.format === 'png' ? 'png' : 'jpg'
   const filters = []
   if (options.strategy === 'frames') filters.push(`select=not(mod(n\\,${Math.max(1, Number(options.frameStep) || 1)}))`)
-  else filters.push(`fps=1/${Math.max(0.01, Number(options.interval) || 1)}`)
+  else {
+    const interval = options.strategy === 'speed'
+      ? 18 / Math.max(0.01, Number(options.speed) || 60)
+      : Math.max(0.01, Number(options.interval) || 1)
+    filters.push(`fps=1/${interval}`)
+  }
   const width = Math.max(0, Number(options.width) || 0)
   const height = Math.max(0, Number(options.height) || 0)
   if (width || height) filters.push(`scale=${width || -2}:${height || -2}:flags=lanczos`)
@@ -200,7 +209,11 @@ async function extractOne(inputPath, outputRoot, options, index, total) {
     'FrameFlow 视频抽帧日志', `生成时间: ${new Date().toLocaleString('zh-CN')}`, `输入文件: ${inputPath}`,
     `输出目录: ${outputDir}`, `视频信息: ${metadata.width}x${metadata.height}, ${metadata.fps.toFixed(3)} FPS, ${metadata.duration.toFixed(3)} 秒`,
     `提取范围: ${start.toFixed(3)} - ${end.toFixed(3)} 秒`,
-    `提取策略: ${options.strategy === 'frames' ? `每 ${options.frameStep} 帧` : `每 ${options.interval} 秒`}`,
+    `提取策略: ${options.strategy === 'frames'
+      ? `每 ${options.frameStep} 帧`
+      : options.strategy === 'speed'
+        ? `按行驶速度 ${options.speed} km/h，每 5 米一张（间隔 ${(18 / Math.max(0.01, Number(options.speed) || 60)).toFixed(3)} 秒）`
+        : `每 ${options.interval} 秒`}`,
     `输出设置: ${ext.toUpperCase()}, 质量 ${options.quality}, 尺寸 ${width || '自动'}x${height || '自动'}`,
     `提取数量: ${count} 张`, `处理耗时: ${elapsed.toFixed(2)} 秒`
   ].join('\r\n')

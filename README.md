@@ -2,6 +2,10 @@
 
 面向 Windows 的本地视频批量抽帧工具。使用 Electron + Vue 构建界面，FFmpeg 负责视频解码和图片编码；安装包内置运行组件，用户无需另外安装 Python 或 FFmpeg。
 
+## 软件截图
+
+![视频抽帧软件界面](doc/软件截图.png)
+
 ## 功能
 
 - 支持 MP4、AVI、MOV、MKV、FLV、WMV、WebM、M4V、MPEG 等格式

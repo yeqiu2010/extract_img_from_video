@@ -1,0 +1,50 @@
+{
+  "name": "frameflow",
+  "version": "1.0.2",
+  "description": "Windows 视频批量抽帧工具",
+  "main": "electron/main.cjs",
+  "author": "FrameFlow",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "concurrently -k \"vite\" \"wait-on tcp:5173 && cross-env VITE_DEV_SERVER_URL=http://localhost:5173 electron .\"",
+    "build:web": "vite build",
+    "build": "npm run build:web && electron-builder --win nsis",
+    "build:portable": "npm run build:web && electron-builder --win portable",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@ffprobe-installer/ffprobe": "^2.1.2",
+    "ffmpeg-static": "^5.2.0",
+    "vue": "^3.5.13"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^5.2.1",
+    "concurrently": "^9.1.0",
+    "cross-env": "^7.0.3",
+    "electron": "^33.2.1",
+    "electron-builder": "^25.1.8",
+    "vite": "^6.0.1",
+    "wait-on": "^8.0.1"
+  },
+  "build": {
+    "appId": "com.frameflow.extractor",
+    "productName": "FrameFlow 视频抽帧",
+    "directories": { "output": "release" },
+    "files": ["dist/**/*", "electron/**/*", "package.json"],
+    "asarUnpack": ["node_modules/ffmpeg-static/**/*", "node_modules/@ffprobe-installer/**/*"],
+    "extraResources": [],
+    "win": { "target": ["nsis"], "signAndEditExecutable": false },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "FrameFlow 视频抽帧"
+    },
+    "portable": {
+      "artifactName": "FrameFlow 视频抽帧 Portable ${version}.${ext}",
+      "requestExecutionLevel": "user",
+      "unpackDirName": false
+    }
+  }
+}
